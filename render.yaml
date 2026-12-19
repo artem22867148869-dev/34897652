@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: anya-miniapp
+    runtime: node
+    plan: free
+    buildCommand: echo ok
+    startCommand: node server.js
+    healthCheckPath: /
+    envVars:
+      - key: OWNER_ID
+        value: "8332798713"
+      - key: BOT_TOKEN
+        sync: false
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false

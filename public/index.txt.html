@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Аня — маникюр</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Onest:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#d8d7dc;--paper:#f3f2f5;--ink:#19171c;--mut:#6c6975;--line:#bdbbc4;--vio:#6a3df0;--ok:#16895a;--bad:#d1304a;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 16px calc(110px + env(safe-area-inset-bottom));min-height:100vh}
+h1,h2,h3,.disp{font-family:Unbounded,Onest,system-ui,sans-serif;font-weight:800;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.top{display:flex;justify-content:space-between;align-items:flex-start;padding-top:calc(18px + env(safe-area-inset-top))}
+.mark{font-size:clamp(76px,26vw,120px);line-height:.8;letter-spacing:-.05em;margin-left:-4px}
+.gear{width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:20px;display:grid;place-items:center}
+.bio{max-width:30ch;margin:16px 0 22px;font-size:16px}
+.tabs{display:flex;gap:6px;margin-bottom:22px;border-bottom:1.5px solid var(--ink);overflow-x:auto;white-space:nowrap;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:0 0 auto;padding:10px 12px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent;margin-bottom:-1.5px}
+.tabs button.on{color:var(--ink);border-color:var(--vio)}
+h3{font-size:13px;margin:26px 0 10px}
+.svc{display:flex;justify-content:space-between;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.svc b{white-space:nowrap}.svc.st{cursor:default}.svc.on .hint{color:#c9c6d2}.time small{font-weight:400;opacity:.65}.time.on small{opacity:.8}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin-top:22px;padding-top:14px;border-top:1.5px solid var(--ink)}.total b{font:800 26px Unbounded,sans-serif}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-top:18px;cursor:pointer}.chk input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--vio);flex:0 0 auto}
+.rule{margin:0 0 8px;padding-left:12px;border-left:3px solid var(--line)}
+.svc.on{background:var(--ink);color:var(--paper);padding-left:14px;padding-right:14px;border-radius:12px;border-color:transparent}
+.row{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;margin:0 -16px;padding-left:16px;scrollbar-width:none}
+.row::-webkit-scrollbar{display:none}
+.wrap{display:flex;gap:8px;flex-wrap:wrap}
+.date{flex:0 0 auto;width:62px;padding:10px 0;background:var(--paper);border-radius:10px;text-align:center;display:flex;flex-direction:column;border:1.5px solid transparent}
+.date b{font:800 22px Unbounded,sans-serif}.date small{color:var(--mut)}
+.date.on{border-color:var(--vio);box-shadow:0 0 0 2px var(--vio) inset}
+.time{padding:10px 16px;background:var(--paper);border-radius:999px;font-weight:700;border:1.5px solid transparent}
+.time.on{background:var(--ink);color:var(--paper)}
+.time.x{background:transparent;border:1.5px dashed var(--line);color:var(--mut)}
+textarea,input[type=text],input[type=number],input[type=date],input[type=time]{width:100%;background:var(--paper);border:1.5px solid transparent;border-radius:12px;padding:12px 14px;outline:0}
+textarea:focus,input:focus{border-color:var(--vio)}
+textarea{min-height:90px;resize:vertical}
+.cta{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:5;background:var(--vio);color:#fff;font:800 15px Unbounded,sans-serif;padding:18px;border-radius:16px;box-shadow:0 10px 30px rgba(106,61,240,.35)}
+.cta:disabled{background:var(--line);color:var(--mut);box-shadow:none}
+.btn{padding:10px 16px;border-radius:999px;font-weight:700;background:var(--ink);color:var(--paper)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.btn.ok{background:var(--ok)}.btn.bad{background:transparent;color:var(--bad);border:1.5px solid var(--bad)}
+.btn.sm{padding:7px 12px;font-size:13px}
+.empty{color:var(--mut);padding:18px 0}
+.grid{columns:2;column-gap:10px}
+.grid img{width:100%;display:block;margin-bottom:10px;border-radius:10px;background:var(--line);cursor:zoom-in}
+.bk{background:var(--paper);border-radius:14px;padding:14px;margin-bottom:10px}
+.bk .t{font:800 16px Unbounded,sans-serif}
+.bk p{margin:6px 0}.bk .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--line)}
+.badge.new{background:var(--vio);color:#fff}.badge.confirmed{background:var(--ok);color:#fff}.badge.rejected,.badge.cancelled{background:#e8cdd2;color:var(--bad)}
+.admin{position:fixed;inset:0;background:var(--bg);z-index:20;overflow-y:auto;padding:0 16px calc(40px + env(safe-area-inset-bottom))}
+.admin header{display:flex;justify-content:space-between;align-items:center;padding-top:calc(16px + env(safe-area-inset-top))}
+.admin h2{font-size:22px}
+.chips{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
+.chip{padding:7px 14px;border-radius:999px;border:1.5px solid var(--ink);font-weight:700;font-size:13px}.chip.on{background:var(--ink);color:var(--paper)}
+.dayh{font:800 13px Unbounded,sans-serif;margin:20px 0 8px}
+.slot{display:inline-flex;align-items:center;gap:8px;background:var(--paper);border-radius:999px;padding:8px 8px 8px 14px;margin:0 6px 6px 0;font-weight:700}
+.slot.busy{background:var(--vio);color:#fff}.slot i{font-style:normal;font-weight:400;font-size:12px}
+.slot button{width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.12);line-height:1}
+.srow{display:grid;grid-template-columns:1fr 92px;gap:8px;margin-bottom:8px}.rule-card{background:var(--paper);border-radius:14px;padding:12px;margin:10px 0}.rule-card h3{margin:4px 0 10px}.rule-card textarea{min-height:110px;margin-top:8px}.rule-card .btn{margin-top:8px}
+.srow .acts{grid-column:1/3;display:flex;gap:8px}
+.ph{position:relative;margin-bottom:10px}.ph button{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff}
+.lb{position:fixed;inset:0;background:rgba(10,8,14,.92);z-index:40;display:grid;place-items:center;padding:16px}.lb img{max-width:100%;max-height:100%;border-radius:8px}
+.toast{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;z-index:50;max-width:90%;font-weight:500}
+.hint{color:var(--mut);font-size:13px;margin:6px 0 0}
+a{color:var(--vio)}
+:focus-visible{outline:2px solid var(--vio);outline-offset:2px}
+body::before{content:"";position:fixed;z-index:-1;top:-140px;right:-120px;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(106,61,240,.34),rgba(106,61,240,0) 70%);animation:drift 14s ease-in-out infinite alternate;pointer-events:none}
+button,.svc,.date{transition:transform .14s ease,background-color .2s,color .2s,border-color .2s}
+button:active,.svc:not(.st):active,.date:active{transform:scale(.96)}
+.rv:not(.in){opacity:0}
+.rv.in:not(.nofx){animation:rise .55s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:calc(var(--i,0)*55ms)}
+.note{background:var(--paper);border-left:4px solid var(--vio);border-radius:12px;padding:12px 14px;margin-top:18px}.note p{margin:6px 0 0}.paid{color:var(--ok);font-weight:700;margin:6px 0}
+.pop{animation:pop .38s cubic-bezier(.3,1.5,.5,1)}
+.intro{animation:markin 1s cubic-bezier(.2,.8,.2,1) both}
+.mark{word-break:break-word}
+.mark span{display:inline-block;animation:wave 3.8s ease-in-out infinite;animation-delay:calc(var(--k)*.2s)}
+.top .gear{animation:spin 10s linear infinite}
+.cta:not(:disabled){animation:glow 2.6s ease-in-out infinite}
+.admin.slide{animation:sheet .38s cubic-bezier(.2,.8,.2,1)}
+.toast{animation:toast .35s cubic-bezier(.2,.9,.3,1.2)}
+.lb{animation:fade .2s}.lb img{animation:zoom .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.93)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes markin{from{opacity:0;letter-spacing:.18em;filter:blur(10px)}to{opacity:1;letter-spacing:-.05em;filter:blur(0)}}
+@keyframes wave{0%,55%,100%{transform:translateY(0);color:var(--ink)}28%{transform:translateY(-.07em);color:var(--vio)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes glow{50%{box-shadow:0 10px 40px rgba(106,61,240,.65)}}
+@keyframes sheet{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+@keyframes toast{from{opacity:0;transform:translate(-50%,-18px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes fade{from{opacity:0}}@keyframes zoom{from{transform:scale(.9);opacity:0}}
+@keyframes drift{to{transform:translate(-70px,130px) scale(1.18)}}
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#d8d7dc'); tg.setBackgroundColor('#d8d7dc'); } catch {} }
+const DEV = new URLSearchParams(location.search).get('dev');
+const $ = s => document.querySelector(s);
+const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const DOW = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'], MON = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const dl = d => { const x = new Date(d + 'T00:00:00Z'); return { w: DOW[x.getUTCDay()], n: +d.slice(8), m: MON[+d.slice(5, 7) - 1] }; };
+const dfull = (d, t) => { const x = dl(d); return `${x.w}, ${x.n} ${x.m} · ${t}`; };
+const STATUS = { new: 'Ждёт подтверждения', confirmed: 'Подтверждена', rejected: 'Отклонена', cancelled: 'Отменена' };
+
+let S = null, tab = 'book', F = { len: null, des: null, ex: new Set(), date: null, slot: null, cm: '', rules: false };
+let A = { open: false, tab: 'req', filter: 'new', times: new Set(), date: '', fresh: false };
+let ANIM = true, FIRST = true, LT = '';
+let IO = null;
+function reveal() { // анимация срабатывает каждый раз, когда блок появляется на экране (вверх и вниз)
+  const els = [...document.querySelectorAll('main > :not(.grid):not(.cta), .abody > :not(.grid), .grid > *')];
+  if (!('IntersectionObserver' in window)) { els.forEach(el => el.classList.add('in', 'nofx')); ANIM = false; return; }
+  if (!IO) IO = new IntersectionObserver(es => es.forEach(x => { const el = x.target; if (x.isIntersecting) el.classList.add('in'); else el.classList.remove('in', 'nofx'); }), { threshold: 0.06 });
+  IO.disconnect();
+  els.forEach((el, i) => {
+    el.classList.add('rv'); el.style.setProperty('--i', i % 4);
+    if (!ANIM) { const r = el.getBoundingClientRect(); if (r.bottom > 0 && r.top < window.innerHeight) el.classList.add('in', 'nofx'); }
+    IO.observe(el);
+  });
+  ANIM = false;
+}
+function pop(a, id) { const el = document.querySelector(`[data-a="${a}"][data-id="${id}"]`); if (el) el.classList.add('pop'); }
+const rulesList = txt => String(txt || '').split(/\n\s*\n/).map(b => b.split('\n').map(l => l.replace(/^\s*[-•]\s*/, '').trim()).filter(Boolean)).filter(a => a.length).map(a => [a[0], a.slice(1)]);
+
+async function api(p, body) {
+  const r = await fetch('/api/' + p, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'content-type': 'application/json', 'x-init-data': (tg && tg.initData) || '', ...(DEV ? { 'x-dev-user': DEV } : {}) },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Что-то пошло не так');
+  return j;
+}
+function toast(m) { document.querySelectorAll('.toast').forEach(x => x.remove()); const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2600); }
+async function load() { S = await api('state'); render(); }
+async function act(p, body, ok) {
+  try { await api(p, body); if (ok) toast(ok); tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('success'); await load(); return true; }
+  catch (x) { toast(x.message); tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('error'); try { await load(); } catch {} return false; }
+}
+
+// ---------- клиент ----------
+const total = () => {
+  const P = S.pricing, l = P.lengths.find(x => x.id === F.len), d = P.designs.find(x => x.id === F.des);
+  return l && d ? l.price + d.price + P.extras.filter(x => F.ex.has(x.id)).reduce((n, x) => n + x.price, 0) : null;
+};
+function vBook() {
+  const P = S.pricing, ds = [...new Set(S.slots.map(s => s.date))].sort();
+  if (F.date && !ds.includes(F.date)) F.date = F.slot = null;
+  const times = S.slots.filter(s => s.date === F.date).sort((a, b) => a.time < b.time ? -1 : 1);
+  const t = total(), ready = t !== null && F.slot && F.rules;
+  return `<h3>Длина</h3><div class="wrap">${P.lengths.map(l => `<button class="time ${F.len === l.id ? 'on' : ''}" data-a="len" data-id="${l.id}">${e(l.name)} <small>${l.price}</small></button>`).join('')}</div>` +
+    `<h3>Дизайн</h3>${P.designs.map(d => `<div class="svc ${F.des === d.id ? 'on' : ''}" data-a="des" data-id="${d.id}"><span>${e(d.name)}${d.desc ? `<br><small class="hint">${e(d.desc)}</small>` : ''}</span><b>+${d.price}</b></div>`).join('')}` +
+    (P.extras.length ? `<h3>Дополнительно</h3>${P.extras.map(x => `<div class="svc ${F.ex.has(x.id) ? 'on' : ''}" data-a="ex" data-id="${x.id}"><span>${e(x.name)}</span><b>+${x.price}</b></div>`).join('')}` : '') +
+    `<h3>Дата</h3>` +
+    (ds.length ? `<div class="row">${ds.map(d => { const x = dl(d); return `<button class="date ${F.date === d ? 'on' : ''}" data-a="date" data-id="${d}"><small>${x.w}</small><b>${x.n}</b><small>${x.m}</small></button>`; }).join('')}</div>` : '<p class="empty">Свободных окошек пока нет. Загляни позже.</p>') +
+    (F.date ? `<h3>Время</h3><div class="wrap">${times.map(s => `<button class="time ${F.slot === s.id ? 'on' : ''}" data-a="slot" data-id="${s.id}">${s.time}</button>`).join('')}</div>` : '') +
+    `<h3>Что хочешь на ногтях</h3><textarea id="cm" maxlength="400" placeholder="Идея, цвета, форма. Исходник и дизайн лучше скинуть мне заранее.">${e(F.cm)}</textarea>` +
+    (t !== null ? `<div class="total"><span>Итого</span><b>${t} ₽</b></div>${S.prepay > 0 && t >= S.prepay ? `<p class="hint">Из них предоплата ${S.prepay} ₽, остаток ${t - S.prepay} ₽ в день записи.</p>` : ''}<p class="hint">Уровень дизайна окончательно определит Аня по исходнику.</p>` : '') +
+    (S.prepay > 0 ? `<div class="note"><b>Предоплата ${S.prepay} ₽</b><p>Вносится после того, как мастер подтвердит запись, и входит в стоимость.</p><p><b>Если отменить запись меньше чем за ${S.cancelHours} ч до начала, предоплата не возвращается.</b> Если раньше, она возвращается.</p></div>` : '') +
+    `<label class="chk"><input type="checkbox" id="rl" ${F.rules ? 'checked' : ''}><span>Прочитала <a href="#" data-a="gorules">правила</a>${S.prepay > 0 ? ' и условия предоплаты' : ''} и согласна</span></label>` +
+    `<button class="cta" data-a="book" ${ready ? '' : 'disabled'}>${ready ? 'Записаться · ' + t + ' ₽' : !F.len ? 'Выбери длину' : !F.des ? 'Выбери дизайн' : !F.slot ? 'Выбери дату и время' : 'Подтверди правила'}</button>`;
+}
+function vPrice() {
+  const P = S.pricing, rows = (a, plus) => a.map(x => `<div class="svc st"><span>${e(x.name)}${x.desc ? `<br><small class="hint">${e(x.desc)}</small>` : ''}</span><b>${plus ? '+' : ''}${x.price} ₽</b></div>`).join('');
+  return `<h3>Длина</h3>${rows(P.lengths)}<h3>Дизайн, доплата</h3>${rows(P.designs, 1)}<h3>Дополнительно</h3>${rows(P.extras, 1)}` +
+    (S.prepay > 0 ? `<h3>Предоплата</h3><div class="svc st"><span>Предоплата<br><small class="hint">входит в стоимость. Отмена меньше чем за ${S.cancelHours} ч до записи: не возвращается</small></span><b>${S.prepay} ₽</b></div>` : '') +
+    (S.late ? `<h3>Опоздание</h3><p class="rule">${e(S.late)}</p>` : '');
+}
+function vRules() {
+  const handle = String(S.contact || '').trim().replace(/^@/, '');
+  const pre = S.prepay > 0 ? `<h3>Предоплата</h3><p class="rule">Предоплата ${S.prepay} ₽ вносится после подтверждения записи и входит в стоимость.</p><p class="rule">Если отменить запись меньше чем за ${S.cancelHours} ч до начала, предоплата не возвращается. Если раньше, она возвращается.</p>` : '';
+  return pre + rulesList(S.rules).map(([t, a]) => `<h3>${e(t)}</h3>${a.map(x => `<p class="rule">${e(x)}</p>`).join('')}`).join('') +
+    (handle ? `<h3>Вопросы</h3><p class="rule">по всем вопросам <a href="https://t.me/${e(handle)}">@${e(handle)}</a></p>` : '');
+}
+function vPhotos() {
+  return S.photos.length ? `<div class="grid">${S.photos.map(p => `<img loading="lazy" src="${p.url}" data-a="zoom" alt="Работа Ани">`).join('')}</div>` : '<p class="empty">Работы скоро появятся.</p>';
+}
+function vMine() {
+  if (!S.mine.length) return '<p class="empty">Записей пока нет.</p>';
+  return S.mine.map(b => {
+    const live = ['new', 'confirmed'].includes(b.status), pre = b.prepay > 0;
+    let extra = '';
+    if (pre && live) {
+      extra += b.status === 'new' ? `<p class="hint">Предоплата ${b.prepay} ₽ вносится после подтверждения записи.</p>`
+        : b.paid ? `<p class="paid">Предоплата ${b.prepay} ₽ внесена</p>`
+        : `<div class="note"><b>Внеси предоплату ${b.prepay} ₽</b><p>${b.payInfo ? e(b.payInfo).replace(/\n/g, '<br>') : 'Реквизиты пришлёт мастер.'}</p></div>`;
+      extra += `<p class="hint">Отмена меньше чем за ${S.cancelHours} ч до записи: предоплата не возвращается.</p>`;
+    }
+    if (b.paid && ['cancelled', 'rejected'].includes(b.status)) extra += b.prepayKept ? `<p class="hint">Предоплата осталась у мастера: отмена меньше чем за ${S.cancelHours} ч.</p>` : '<p class="hint">Предоплата будет возвращена.</p>';
+    return `<div class="bk"><span class="badge ${b.status}">${STATUS[b.status]}</span><p class="t">${dfull(b.date, b.time)}</p><p>${e(b.service)} · ${b.price} ₽</p>${b.comment ? `<p class="hint">«${e(b.comment)}»</p>` : ''}${extra}` +
+      (live && b.date + ' ' + b.time >= S.now ? `<div class="acts"><button class="btn bad sm" data-a="cancel" data-own="1" data-id="${b.id}">Отменить запись</button></div>` : '') + `</div>`;
+  }).join('');
+}
+
+// ---------- мастер ----------
+const HOURS = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00'];
+const today = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
+function aReq() {
+  const f = A.filter, now = S.now;
+  let list = S.bookings.filter(b => f === 'new' ? b.status === 'new' : f === 'ok' ? b.status === 'confirmed' && b.date + ' ' + b.time >= now : true);
+  list.sort((a, b) => f === 'all' ? (a.createdAt < b.createdAt ? 1 : -1) : (a.date + a.time < b.date + b.time ? -1 : 1));
+  const chips = [['new', 'Новые'], ['ok', 'Предстоящие'], ['all', 'Все']].map(([k, n]) => `<button class="chip ${f === k ? 'on' : ''}" data-a="filter" data-id="${k}">${n}${k === 'new' ? ' ' + S.bookings.filter(b => b.status === 'new').length : ''}</button>`).join('');
+  return `<div class="chips">${chips}</div>` + (list.length ? list.map(b => `<div class="bk"><span class="badge ${b.status}">${STATUS[b.status]}</span><p class="t">${dfull(b.date, b.time)}</p>
+    <p>${b.username ? `<a href="https://t.me/${e(b.username)}">${e(b.userName)}</a>` : e(b.userName)} · ${e(b.service)} · ${b.price} ₽</p>${b.comment ? `<p class="hint">«${e(b.comment)}»</p>` : ''}
+    ${b.prepay > 0 && ['new', 'confirmed'].includes(b.status) ? `<p class="${b.paid ? 'paid' : 'hint'}">Предоплата ${b.prepay} ₽: ${b.paid ? 'получена' : 'не получена'}</p>` : ''}
+    ${b.paid && ['cancelled', 'rejected'].includes(b.status) ? `<p class="hint">${b.prepayKept ? '💰 Предоплата осталась у тебя (отмена меньше чем за ' + S.cancelHours + ' ч)' : '↩️ Верни предоплату клиенту'}</p>` : ''}
+    <div class="acts">${b.status === 'new' ? `<button class="btn ok sm" data-a="st" data-st="confirmed" data-id="${b.id}">Подтвердить</button><button class="btn bad sm" data-a="st" data-st="rejected" data-id="${b.id}">Отклонить</button>` : ''}
+    ${b.status === 'confirmed' && b.prepay > 0 ? (b.paid ? `<button class="btn ghost sm" data-a="paid" data-v="0" data-id="${b.id}">Снять отметку об оплате</button>` : `<button class="btn ok sm" data-a="paid" data-v="1" data-id="${b.id}">Предоплата получена</button>`) : ''}
+    ${b.status === 'confirmed' ? `<button class="btn bad sm" data-a="cancel" data-id="${b.id}">Отменить</button>` : ''}</div></div>`).join('') : '<p class="empty">Здесь пусто.</p>');
+}
+function aSlots() {
+  const days = {}; S.allSlots.forEach(s => (days[s.date] ||= []).push(s));
+  const list = Object.keys(days).sort().map(d => `<div class="dayh">${dfull(d, '').replace(' · ', '')}</div>` + days[d].sort((a, b) => a.time < b.time ? -1 : 1).map(s => `<span class="slot ${s.by ? 'busy' : ''}">${s.time}${s.by ? `<i>${e(s.by)}</i>` : `<button data-a="delslot" data-id="${s.id}" aria-label="Удалить">×</button>`}</span>`).join('')).join('');
+  return `<h3>Добавить окошки</h3><input type="date" id="sd" min="${today()}" value="${A.date}">
+  <div class="wrap" style="margin-top:10px">${HOURS.map(t => `<button class="time ${A.times.has(t) ? 'on' : ''}" data-a="tt" data-id="${t}">${t}</button>`).join('')}
+  ${[...A.times].filter(t => !HOURS.includes(t)).map(t => `<button class="time on" data-a="tt" data-id="${t}">${t}</button>`).join('')}</div>
+  <div style="display:flex;gap:8px;margin-top:10px"><input type="time" id="ct"><button class="btn ghost" data-a="addtime">+ своё время</button></div>
+  <button class="btn" style="margin-top:14px;width:100%;padding:14px" data-a="addslots">Добавить ${A.times.size ? '(' + A.times.size + ')' : ''}</button>
+  <h3>Свободное время</h3>${list || '<p class="empty">Окошек нет. Добавь выше.</p>'}`;
+}
+function aPhotos() {
+  return `<label class="btn" style="display:block;text-align:center;padding:14px"><input type="file" id="pf" accept="image/*" multiple hidden>+ Загрузить фото</label><p class="hint">Фото сжимаются автоматически.</p><div class="grid" style="margin-top:14px">${S.photos.map(p => `<div class="ph"><img src="${p.url}" alt=""><button data-a="delphoto" data-id="${p.id}" aria-label="Удалить">×</button></div>`).join('')}</div>`;
+}
+function aPrice() {
+  const row = (g, s) => `<div class="srow" data-g="${g}" data-sid="${s ? s.id : ''}"><input type="text" value="${e(s ? s.name : '')}" class="sn" maxlength="60" placeholder="Название"><input type="number" value="${s ? s.price : ''}" class="sp" min="0" placeholder="₽">${g === 'designs' ? `<input type="text" class="sx" style="grid-column:1/3" maxlength="200" placeholder="Описание" value="${e(s ? s.desc : '')}">` : ''}<div class="acts"><button class="btn sm" data-a="svcsave">${s ? 'Сохранить' : 'Добавить'}</button>${s ? '<button class="btn bad sm" data-a="svcdel">Удалить</button>' : ''}</div></div>`;
+  return [['lengths', 'Длина'], ['designs', 'Дизайн (доплата)'], ['extras', 'Дополнительно']].map(([g, n]) => `<h3>${n}</h3>` + S.pricing[g].map(s => row(g, s)).join('') + row(g, null)).join('');
+}
+function aRuleEditor() {
+  const blocks = rulesList(S.rules);
+  return blocks.map(([title, lines], i) => `<section class="rule-card">
+    <h3>Раздел ${i + 1}</h3>
+    <input class="rule-title" type="text" maxlength="80" placeholder="Название раздела" value="${e(title)}">
+    <textarea class="rule-body" maxlength="1500" placeholder="Текст правила, каждый пункт с новой строки">${e(lines.join('\\n'))}</textarea>
+    <button class="btn bad sm" data-a="rdel">Удалить раздел</button>
+  </section>`).join('');
+}
+function aSettings() {
+  return `<h3>Название</h3><input type="text" id="sb" maxlength="30" value="${e(S.brand)}">
+  <h3>Описание</h3><textarea id="bio" maxlength="300">${e(S.bio)}</textarea>
+  <h3>Контакт для вопросов</h3><input type="text" id="sc" maxlength="100" value="${e(S.contact)}" placeholder="@username или ссылка">
+  <h3>Предоплата, ₽ (0 — выключена)</h3><input type="number" id="spre" min="0" value="${S.prepay}">
+  <h3>За сколько часов до записи можно отменить без потери предоплаты</h3><input type="number" id="sch" min="1" max="168" value="${S.cancelHours}">
+  <h3>Реквизиты для предоплаты</h3><textarea id="spay" maxlength="1000" style="min-height:80px" placeholder="Реквизиты или инструкция">${e(S.payInfo || '')}</textarea>
+  <p class="hint">Реквизиты видит только клиент с подтверждённой записью.</p>
+  <h3>Опоздание (вкладка «Прайс»)</h3><textarea id="sl" maxlength="1000" style="min-height:90px">${e(S.late)}</textarea>
+  <h3>Правила — каждый раздел можно менять отдельно</h3>
+  <div id="rule-editor">${aRuleEditor()}</div>
+  <button class="btn ghost" style="width:100%;margin-top:8px" data-a="radd">+ Добавить раздел правил</button>
+  <button class="btn" style="margin-top:14px;width:100%;padding:14px" data-a="savesettings">Сохранить всё</button>
+  <p class="hint">Здесь можно менять заголовки и текст, удалять старые разделы и добавлять новые. Изменения сразу появятся у клиентов после сохранения.</p>
+  <p class="hint">Время везде новосибирское (UTC+7). Имя самого бота в Telegram меняется в @BotFather командой /setname.</p>`;
+}
+function vAdmin() {
+  const T = [['req', 'Заявки'], ['slots', 'Окошки'], ['photos', 'Работы'], ['price', 'Прайс'], ['set', 'Настройки']];
+  const body = { req: aReq, slots: aSlots, photos: aPhotos, price: aPrice, set: aSettings }[A.tab]();
+  return `<div class="admin${A.fresh ? ' slide' : ''}"><header><h2>Панель</h2><button class="gear" data-a="closeadmin" aria-label="Закрыть">✕</button></header>
+  <div class="tabs" style="margin-top:14px;overflow-x:auto">${T.map(([k, n]) => `<button class="${A.tab === k ? 'on' : ''}" data-a="atab" data-id="${k}">${n}</button>`).join('')}</div><div class="abody">${body}</div></div>`;
+}
+
+// ---------- рендер ----------
+function render() {
+  const keep = window.scrollY, adm = document.querySelector('.admin'), akeep = adm ? adm.scrollTop : 0;
+  const sl = [...document.querySelectorAll('.tabs')].map(x => x.scrollLeft);
+  const n = [...String(S.brand || 'аня')].length, msize = `clamp(34px,${Math.min(26, 98 / Math.max(n, 3)).toFixed(1)}vw,120px)`;
+  const body = { book: vBook, price: vPrice, rules: vRules, photos: vPhotos, mine: vMine }[tab]();
+  const app = $('#app'); if (!$('#rest')) app.innerHTML = '<div id="topbox"></div><div id="rest"></div>';
+  const key = S.brand + '|' + S.owner + '|' + msize, tbx = $('#topbox');
+  if (tbx.dataset.key !== key) {
+    tbx.dataset.key = key; let k = 0;
+    const chars = [...String(S.brand)].map(c => c === ' ' ? ' ' : `<span style="--k:${k++}">${e(c)}</span>`).join('');
+    tbx.innerHTML = `<div class="top"><h1 class="mark${FIRST ? ' intro' : ''}" style="font-size:${msize}" aria-label="${e(S.brand)}">${chars}</h1>${S.owner ? '<button class="gear" data-a="openadmin" aria-label="Панель мастера">⚙</button>' : ''}</div>`;
+  }
+  $('#rest').innerHTML = `<p class="bio">${e(S.bio)}</p>
+  <div class="tabs">${[['book', 'Запись'], ['price', 'Прайс'], ['rules', 'Правила'], ['photos', 'Работы'], ['mine', 'Мои записи' + (S.mine.filter(b => ['new', 'confirmed'].includes(b.status)).length ? ' •' : '')]].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-id="${k}">${n}</button>`).join('')}</div>
+  <main>${body}</main>${A.open && S.owner ? vAdmin() : ''}`;
+  window.scrollTo(0, keep); const na = document.querySelector('.admin'); if (na) na.scrollTop = akeep;
+  document.querySelectorAll('.tabs').forEach((x, i) => { x.scrollLeft = sl[i] || 0; });
+  document.title = S.brand; FIRST = false; A.fresh = false; reveal();
+  const tb = document.querySelector('.total b'); if (tb && tb.textContent !== LT) { LT = tb.textContent; tb.classList.add('pop'); }
+}
+
+async function shrink(file) {
+  const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); });
+  const k = Math.min(1, 1000 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src);
+  return c.toDataURL('image/jpeg', .78);
+}
+
+document.addEventListener('input', ev => { if (ev.target.id === 'cm') F.cm = ev.target.value; if (ev.target.id === 'sd') A.date = ev.target.value; });
+document.addEventListener('change', async ev => {
+  if (ev.target.id === 'rl') { F.rules = ev.target.checked; return render(); }
+  if (ev.target.id !== 'pf') return;
+  toast('Загружаю…');
+  for (const f of ev.target.files) { try { await api('photo/add', { dataUrl: await shrink(f) }); } catch (x) { toast(x.message); } }
+  await load(); toast('Готово');
+});
+document.addEventListener('click', async ev => {
+  const el = ev.target.closest('[data-a]'); if (!el) return;
+  const a = el.dataset.a, id = el.dataset.id;
+  if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+  const row = el.closest('.srow');
+  switch (a) {
+    case 'tab': tab = id; ANIM = true; return render();
+    case 'len': F.len = id; render(); return pop('len', id);
+    case 'des': F.des = id; render(); return pop('des', id);
+    case 'ex': F.ex.has(id) ? F.ex.delete(id) : F.ex.add(id); render(); return pop('ex', id);
+    case 'gorules': ev.preventDefault(); tab = 'rules'; ANIM = true; window.scrollTo(0, 0); return render();
+    case 'date': F.date = id; F.slot = null; render(); return pop('date', id);
+    case 'slot': F.slot = id; render(); return pop('slot', id);
+    case 'zoom': { const d = document.createElement('div'); d.className = 'lb'; d.innerHTML = `<img src="${el.src}" alt="">`; d.onclick = () => d.remove(); return document.body.append(d); }
+    case 'book': if (await act('book', { lengthId: F.len, designId: F.des, extraIds: [...F.ex], slotId: F.slot, comment: F.cm }, 'Заявка отправлена. Аня подтвердит запись.')) { F = { len: null, des: null, ex: new Set(), date: null, slot: null, cm: '', rules: false }; tab = 'mine'; render(); } return;
+    case 'paid': return act('paid', { id, paid: el.dataset.v === '1' }, el.dataset.v === '1' ? 'Отмечено' : 'Отметка снята');
+    case 'cancel': {
+      const b = [...S.mine, ...(S.bookings || [])].find(x => x.id === id);
+      const hrs = b ? (Date.parse(b.date + 'T' + b.time + ':00Z') - Date.parse(S.now.replace(' ', 'T') + ':00Z')) / 36e5 : 99;
+      let msg = 'Отменить запись?';
+      if (el.dataset.own) { if (b && b.paid) msg = hrs < S.cancelHours ? `До записи меньше ${S.cancelHours} ч, поэтому предоплата ${b.prepay} ₽ не вернётся. Отменить запись?` : 'Предоплата будет возвращена. Отменить запись?'; }
+      else if (b && b.paid) msg = 'Клиент внёс предоплату, её нужно будет вернуть. Отменить запись?';
+      if (confirm(msg)) act('cancel', { id }, 'Запись отменена'); return;
+    }
+    case 'openadmin': A.open = true; A.fresh = true; ANIM = true; return render();
+    case 'closeadmin': A.open = false; return render();
+    case 'atab': A.tab = id; ANIM = true; return render();
+    case 'filter': A.filter = id; ANIM = true; return render();
+    case 'st': return act('status', { id, status: el.dataset.st }, el.dataset.st === 'confirmed' ? 'Подтверждено' : 'Отклонено');
+    case 'tt': A.times.has(id) ? A.times.delete(id) : A.times.add(id); return render();
+    case 'addtime': { const v = $('#ct').value; if (v) { A.times.add(v); render(); } return; }
+    case 'addslots': if (!A.date || !A.times.size) return toast('Выбери дату и время'); { const n = [...A.times]; if (await act('slots/add', { date: A.date, times: n }, 'Окошки добавлены')) A.times = new Set(); } return;
+    case 'delslot': return act('slots/delete', { id }, 'Удалено');
+    case 'delphoto': if (confirm('Удалить фото?')) act('photo/delete', { id }, 'Удалено'); return;
+    case 'svcsave': { const sx = row.querySelector('.sx'); return act('price/save', { group: row.dataset.g, id: row.dataset.sid, name: row.querySelector('.sn').value, price: row.querySelector('.sp').value, desc: sx ? sx.value : '' }, 'Сохранено'); }
+    case 'svcdel': if (confirm('Удалить услугу?')) act('price/delete', { group: row.dataset.g, id: row.dataset.sid }, 'Удалено'); return;
+    case 'radd': {
+      const box = $('#rule-editor');
+      const count = box.querySelectorAll('.rule-card').length + 1;
+      box.insertAdjacentHTML('beforeend', `<section class="rule-card"><h3>Новый раздел</h3><input class="rule-title" type="text" maxlength="80" placeholder="Название раздела"><textarea class="rule-body" maxlength="1500" placeholder="Текст правила, каждый пункт с новой строки"></textarea><button class="btn bad sm" data-a="rdel">Удалить раздел</button></section>`);
+      box.lastElementChild.querySelector('.rule-title').focus();
+      return;
+    }
+    case 'rdel': if (confirm('Удалить этот раздел правил?')) el.closest('.rule-card').remove(); return;
+    case 'savesettings': {
+      const rules = [...document.querySelectorAll('#rule-editor .rule-card')].map(card => {
+        const title = card.querySelector('.rule-title').value.trim();
+        const body = card.querySelector('.rule-body').value.trim();
+        return [title, body].filter(Boolean).join('\\n');
+      }).filter(Boolean).join('\\n\\n');
+      return act('settings', { brand: $('#sb').value, bio: $('#bio').value, contact: $('#sc').value, late: $('#sl').value, rules, prepay: $('#spre').value, cancelHours: $('#sch').value, payInfo: $('#spay').value }, 'Сохранено');
+    }
+  }
+});
+
+load().catch(x => { $('#app').innerHTML = `<div class="top"><h1 class="mark">аня</h1></div><p class="bio">${e(x.message)}</p>`; });
+setInterval(() => { if (!document.hidden && !(A.open && A.tab !== 'req') && !document.activeElement.matches('input,textarea')) load().catch(() => {}); }, 30000);
+</script>
+</body>
+</html>
