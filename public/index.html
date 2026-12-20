@@ -83,7 +83,7 @@ select{width:100%;background:var(--paper);border:1.5px solid transparent;border-
 .edit{margin-top:12px;padding-top:6px;border-top:1px dashed var(--line)}
 .note{background:var(--paper);border-left:4px solid var(--vio);border-radius:12px;padding:12px 14px;margin-top:18px}.note p{margin:6px 0 0}.paid{color:var(--ok);font-weight:700;margin:6px 0}
 .pay-note{border-left-color:var(--vio);background:#eee9fc}.pay-note strong{color:#5030ad}.pay-note .btn{width:100%;margin-top:12px}.pay-requisites{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--paper);border-radius:8px;padding:10px 12px}.pay-note .hint{color:var(--mut)}
-.pay-note .siren-control{width:auto;max-width:100%;margin-top:8px;font-size:12px;padding:7px 10px}.address-card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:15px 16px;margin:0 0 22px}.address-kicker{font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--mut);margin-bottom:7px}.address-title{font:800 17px Unbounded,Onest,system-ui,sans-serif;line-height:1.35}.address-city{font-size:13px;color:var(--mut);margin:5px 0 12px}.route-links{display:flex;gap:8px;flex-wrap:wrap}.route-links .btn{flex:1;min-width:130px;text-align:center}
+.address-card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:15px 16px;margin:0 0 22px}.address-kicker{font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--mut);margin-bottom:7px}.address-title{font:800 17px Unbounded,Onest,system-ui,sans-serif;line-height:1.35}.address-city{font-size:13px;color:var(--mut);margin:5px 0 12px}.route-links{display:flex;gap:8px;flex-wrap:wrap}.route-links .btn{flex:1;min-width:130px;text-align:center}
 .pop{animation:pop .38s cubic-bezier(.3,1.5,.5,1)}
 .intro{animation:markin 1s cubic-bezier(.2,.8,.2,1) both}
 .mark{word-break:break-word}
@@ -104,6 +104,13 @@ select{width:100%;background:var(--paper);border:1.5px solid transparent;border-
 @keyframes fade{from{opacity:0}}@keyframes zoom{from{transform:scale(.9);opacity:0}}
 @keyframes drift{to{transform:translate(-70px,130px) scale(1.18)}}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+[data-pay-booking]{scroll-margin-bottom:110px}
+.pay-bar{position:fixed;z-index:6;bottom:0;left:0;right:0;padding:9px 16px calc(12px + env(safe-area-inset-bottom));background:var(--paper);box-shadow:0 -4px 20px #19171c24;text-align:center;font-size:14px;font-weight:600;max-height:75vh;overflow:auto}
+.pay-bar button,.pay-bar summary{display:block;width:100%;margin-top:6px;padding:13px;border-radius:14px;background:#10754d;color:white;font-size:18px;font-weight:800;cursor:pointer}
+.pay-bar summary::-webkit-details-marker{display:none}
+.pay-bar details[open] summary{background:var(--ink);font-size:0}
+.pay-bar details[open] summary::after{content:"Закрыть список";font-size:15px}
+.pay-bar details button{font-size:16px}
 </style>
 </head>
 <body>
@@ -127,54 +134,6 @@ let S = null, tab = 'book', F = { len: null, des: null, ex: new Set(), date: nul
 let A = { edit: null, open: false, tab: 'req', filter: 'new', times: new Set(), date: '', fresh: false };
 let ANIM = true, FIRST = true, LT = '';
 let IO = null;
-// Звуковое напоминание включается только по явному действию клиента.
-let sirenEnabled = false, sirenContext = null, sirenVoice = null, sirenRun = 0;
-async function prepareSiren() {
-  const Audio = window.AudioContext || window.webkitAudioContext;
-  if (!Audio) return null;
-  try {
-    if (!sirenContext || sirenContext.state === 'closed') sirenContext = new Audio();
-    if (sirenContext.state === 'suspended') await sirenContext.resume();
-    return sirenContext.state === 'running' ? sirenContext : null;
-  } catch { return null; }
-}
-function stopSiren() {
-  sirenRun++;
-  if (!sirenVoice) return;
-  const { osc, gain } = sirenVoice;
-  sirenVoice = null;
-  try {
-    const t = sirenContext.currentTime;
-    gain.gain.cancelScheduledValues(t);
-    gain.gain.setTargetAtTime(0, t, .015);
-    osc.stop(t + .06);
-  } catch {}
-}
-async function playSiren() {
-  if (!sirenEnabled) return false;
-  stopSiren();
-  const run = sirenRun;
-  const audio = await prepareSiren();
-  if (!audio || !sirenEnabled || run !== sirenRun || document.hidden) return false;
-  try {
-    const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime;
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(430, t);
-    // Короткое драматичное завывание без резкого скачка громкости.
-    [850, 430, 850, 430, 850, 430].forEach((hz, i) => osc.frequency.linearRampToValueAtTime(hz, t + (i + 1) * .22));
-    gain.gain.setValueAtTime(0, t);
-    gain.gain.linearRampToValueAtTime(.055, t + .08);
-    gain.gain.setValueAtTime(.055, t + 1.17);
-    gain.gain.linearRampToValueAtTime(0, t + 1.32);
-    osc.connect(gain); gain.connect(audio.destination);
-    const voice = { osc, gain }; sirenVoice = voice;
-    osc.onended = () => { osc.disconnect(); gain.disconnect(); if (sirenVoice === voice) sirenVoice = null; };
-    osc.start(t); osc.stop(t + 1.35);
-    return true;
-  } catch { return false; }
-}
-const sirenButton = () => `<button class="btn ghost sm siren-control" data-a="siren" aria-pressed="${sirenEnabled}">${sirenEnabled ? '🔇 Выключить сирену' : '🔊 Включить сирену (со звуком)'}</button>`;
-document.addEventListener('visibilitychange', () => { if (document.hidden) stopSiren(); });
 function reveal() { // анимация срабатывает каждый раз, когда блок появляется на экране (вверх и вниз)
   const els = [...document.querySelectorAll('main > :not(.grid):not(.cta), .abody > :not(.grid), .grid > *')];
   if (!('IntersectionObserver' in window)) { els.forEach(el => el.classList.add('in', 'nofx')); ANIM = false; return; }
@@ -201,7 +160,11 @@ async function api(p, body) {
   return j;
 }
 function toast(m) { document.querySelectorAll('.toast').forEach(x => x.remove()); const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2600); }
-async function load() { S = await api('state'); render(); }
+async function load() {
+  S = await api('state');
+  if (FIRST && S.mine.some(pendingPay)) return showPayment();
+  render();
+}
 async function act(p, body, ok) {
   try { await api(p, body); if (ok) toast(ok); tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('success'); await load(); return true; }
   catch (x) { toast(x.message); tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('error'); try { await load(); } catch {} return false; }
@@ -221,8 +184,8 @@ function vBook() {
   const times = S.slots.filter(s => s.date === F.date).sort((a, b) => a.time < b.time ? -1 : 1);
   const t = total(), ready = t !== null && F.slot && F.firstName.trim() && F.lastName.trim() && F.phone.trim() && F.rules;
   const payHint = S.mine.some(pendingPay)
-    ? `<div class="note pay-note"><strong>${e(tt('bookPayPending'))}</strong><button class="btn sm" data-a="paymine">Перейти к предоплате</button>${sirenButton()}</div>`
-    : S.prepay > 0 ? `<div class="note pay-note"><strong>${e(tt('bookPayHint', v))}</strong>${sirenButton()}</div>` : '';
+    ? `<div class="note pay-note"><strong>${e(tt('bookPayPending'))}</strong><button class="btn sm" data-a="paymine">Перейти к предоплате</button></div>`
+    : S.prepay > 0 ? `<div class="note pay-note"><strong>${e(tt('bookPayHint', v))}</strong></div>` : '';
   return payHint + `<h3>${e(tt('hLength'))}</h3><div class="wrap">${P.lengths.map(l => `<button class="time ${F.len === l.id ? 'on' : ''}" data-a="len" data-id="${l.id}">${e(l.name)} <small>${l.price}</small></button>`).join('')}</div>` +
     `<h3>${e(tt('hDesign'))}</h3>${P.designs.map(d => `<div class="svc ${F.des === d.id ? 'on' : ''}" data-a="des" data-id="${d.id}"><span>${e(d.name)}${d.desc ? `<br><small class="hint">${e(d.desc)}</small>` : ''}</span><b>+${d.price}</b></div>`).join('')}` +
     (P.extras.length ? `<h3>${e(tt('hExtras'))}</h3>${P.extras.map(x => `<div class="svc ${F.ex.has(x.id) ? 'on' : ''}" data-a="ex" data-id="${x.id}"><span>${e(x.name)}</span><b>+${x.price}</b></div>`).join('')}` : '') +
@@ -251,13 +214,30 @@ function vRules() {
 function vPhotos() {
   return S.photos.length ? `<div class="grid">${S.photos.map(p => `<img loading="lazy" src="${p.url}" data-a="zoom" alt="">`).join('')}</div>` : `<p class="empty">${e(tt('emptyPhotos'))}</p>`;
 }
+function showPayment() {
+  tab = 'mine';
+  ANIM = true;
+  render();
+  const newest = S.mine.filter(pendingPay).sort((a, b) => b.createdAt - a.createdAt)[0];
+  if (newest) [...document.querySelectorAll('[data-pay-booking]')]
+    .find(x => x.dataset.payBooking === newest.id)?.scrollIntoView({ block: 'center' });
+}
+function paymentBar() {
+  const pending = S.mine.filter(pendingPay);
+  if (!pending.length) return '';
+  const label = b => `${dfull(b.date, b.time)} · ${b.prepay} ₽`;
+  const button = b => `<button data-a="submitpay" data-id="${e(b.id)}">${pending.length === 1 ? 'Я оплатил' : label(b)}</button>`;
+  return `<aside class="pay-bar">${pending.length === 1
+    ? `После перевода · ${label(pending[0])}${button(pending[0])}`
+    : `После перевода выбери запись<details><summary>Я оплатил</summary>${pending.map(button).join('')}</details>`}</aside>`;
+}
 function vMine() {
   if (!S.mine.length) return `<p class="empty">${e(tt('emptyMine'))}</p>`;
   return S.mine.map(b => {
     const live = ['new', 'pending_payment', 'payment_submitted', 'confirmed'].includes(b.status), pre = b.prepay > 0, v = { sum: b.prepay, hours: S.cancelHours };
     let extra = '';
     if (pre && live) {
-      extra += pendingPay(b) ? `<div class="note pay-note" data-pay-booking="${e(b.id)}"><strong>${e(tt('payNow', v))}</strong><p>${e(tt('payAfter', v))}</p><p><b>Реквизиты для перевода</b></p><p class="pay-requisites">${e(b.payInfo || tt('payNoInfo'))}</p><p>${e(tt('payInstr', v))}</p><p><b>${e(tt('payWho', { who: b.username ? '@' + b.username : [b.firstName, b.lastName].filter(Boolean).join(' ') || b.userName }))}</b></p><button class="btn ok" data-a="submitpay" data-id="${b.id}">Я оплатил</button><p class="hint">Нажми только после перевода.</p>${sirenButton()}</div>`
+      extra += pendingPay(b) ? `<div class="note pay-note" data-pay-booking="${e(b.id)}"><strong>${e(tt('payNow', v))}</strong><p>${e(tt('payAfter', v))}</p><p><b>Реквизиты для перевода</b></p><p class="pay-requisites">${e(b.payInfo || tt('payNoInfo'))}</p><p>${e(tt('payInstr', v))}</p><p><b>${e(tt('payWho', { who: b.username ? '@' + b.username : [b.firstName, b.lastName].filter(Boolean).join(' ') || b.userName }))}</b></p><p><b>После перевода нажми «Я оплатил» внизу экрана, чтобы мастер проверил оплату.</b></p></div>`
         : b.status === 'payment_submitted' ? `<p class="hint">${e(tt('paySubmittedHint'))}</p>`
         : b.paid ? `<p class="paid">${e(tt('paidOk', v))}</p>` : '';
       extra += `<p class="hint">${e(tt('cancelWarn', v))}</p>`;
@@ -367,7 +347,7 @@ function render() {
   $('#rest').innerHTML = `<p class="bio">${e(S.bio)}</p>
   <section class="address-card" aria-label="Адрес"><div class="address-kicker">ГДЕ МЫ НАХОДИМСЯ</div><div class="address-title">${e(publicAddress)}</div><p class="address-city">Новосибирск</p>${routeButton(publicAddress)}</section>
   <div class="tabs">${[['book', tt('tabBook')], ['price', tt('tabPrice')], ['rules', tt('tabRules')], ['photos', tt('tabPhotos')], ['reviews', 'Отзывы'], ['mine', tt('tabMine') + (S.mine.some(pendingPay) ? ' !' : S.mine.some(b => ['new', 'pending_payment', 'payment_submitted', 'confirmed', 'cancel_requested'].includes(b.status)) ? ' •' : '')]].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}${k === 'mine' && S.mine.some(pendingPay) ? ' pay-tab' : ''}" data-a="tab" data-id="${k}">${e(n)}</button>`).join('')}</div>
-  <main>${body}</main>${A.open && S.owner ? vAdmin() : ''}`;
+  <main>${body}</main>${tab === 'mine' && !A.open ? paymentBar() : ''}${A.open && S.owner ? vAdmin() : ''}`;
   window.scrollTo(0, keep); const na = document.querySelector('.admin'); if (na) na.scrollTop = akeep;
   document.querySelectorAll('.tabs').forEach((x, i) => { x.scrollLeft = sl[i] || 0; });
   document.title = S.brand; FIRST = false; A.fresh = false; reveal();
@@ -436,14 +416,8 @@ document.addEventListener('click', async ev => {
       else window.open(url, '_blank', 'noopener,noreferrer');
       return;
     }
-    case 'tab': tab = id; ANIM = true; return render();
-    case 'siren':
-      sirenEnabled = !sirenEnabled;
-      if (!sirenEnabled) { stopSiren(); render(); return; }
-      render();
-      if (!await playSiren() && sirenEnabled) { sirenEnabled = false; render(); toast('Звук недоступен в этом браузере'); }
-      return;
-    case 'paymine': if (S.mine.some(pendingPay)) void playSiren(); tab = 'mine'; ANIM = true; render(); document.querySelector('[data-pay-booking]')?.scrollIntoView({ block: 'center' }); return;
+    case 'tab': if (id === 'mine' && S.mine.some(pendingPay)) return showPayment(); tab = id; ANIM = true; return render();
+    case 'paymine': return showPayment();
     case 'len': F.len = id; render(); return pop('len', id);
     case 'des': F.des = id; render(); return pop('des', id);
     case 'ex': F.ex.has(id) ? F.ex.delete(id) : F.ex.add(id); render(); return pop('ex', id);
@@ -451,12 +425,20 @@ document.addEventListener('click', async ev => {
     case 'date': F.date = id; F.slot = null; render(); return pop('date', id);
     case 'slot': F.slot = id; render(); return pop('slot', id);
     case 'zoom': { const d = document.createElement('div'); d.className = 'lb'; d.innerHTML = `<img src="${el.src}" alt="">`; d.onclick = () => d.remove(); return document.body.append(d); }
-    case 'book': if (!F.firstName.trim() || !F.lastName.trim()) return toast('Введи имя и фамилию'); if (!F.phone.trim()) return toast('Введи номер телефона'); const needsSiren = S.prepay > 0 && sirenEnabled; if (needsSiren) void prepareSiren(); if (await act('book', { lengthId: F.len, designId: F.des, extraIds: [...F.ex], slotId: F.slot, firstName: F.firstName, lastName: F.lastName, phone: F.phone, comment: F.cm }, S.prepay > 0 ? tt('toastSentPay', { sum: S.prepay }) : tt('toastSent'))) { F = { len: null, des: null, ex: new Set(), date: null, slot: null, firstName: '', lastName: '', phone: '', cm: '', rules: false, reviewBooking: '', reviewRating: 5, reviewText: '', reviewPhotos: [] }; tab = 'mine'; ANIM = true; window.scrollTo(0, 0); render(); const newest = S.mine.filter(pendingPay).sort((a, b) => b.createdAt - a.createdAt)[0]; if (newest) [...document.querySelectorAll('[data-pay-booking]')].find(x => x.dataset.payBooking === newest.id)?.scrollIntoView({ block: 'center' }); if (needsSiren && newest) void playSiren(); } return;
+    case 'book': if (!F.firstName.trim() || !F.lastName.trim()) return toast('Введи имя и фамилию'); if (!F.phone.trim()) return toast('Введи номер телефона'); if (await act('book', { lengthId: F.len, designId: F.des, extraIds: [...F.ex], slotId: F.slot, firstName: F.firstName, lastName: F.lastName, phone: F.phone, comment: F.cm }, S.prepay > 0 ? tt('toastSentPay', { sum: S.prepay }) : tt('toastSent'))) { F = { len: null, des: null, ex: new Set(), date: null, slot: null, firstName: '', lastName: '', phone: '', cm: '', rules: false, reviewBooking: '', reviewRating: 5, reviewText: '', reviewPhotos: [] }; window.scrollTo(0, 0); showPayment(); } return;
     case 'rating': F.reviewRating = Number(id); return render();
     case 'reviewSubmit': if (!F.reviewBooking) return toast('Выбери прошедшую запись'); return act('review/create', { bookingId: F.reviewBooking, rating: F.reviewRating, text: F.reviewText, photos: F.reviewPhotos }, 'Отзыв отправлен на проверку').then(ok => { if (ok) { F.reviewBooking = ''; F.reviewText = ''; F.reviewRating = 5; F.reviewPhotos = []; tab = 'reviews'; render(); } });
     case 'reviewModerate': if (confirm(el.dataset.v === '1' ? 'Опубликовать этот отзыв?' : 'Отклонить этот отзыв?')) return act('review/moderate', { id, approve: el.dataset.v === '1' }, 'Решение сохранено'); return;
     case 'reviewDelete': if (confirm('Удалить отзыв без возможности восстановления?')) return act('review/delete', { id }, 'Отзыв удалён'); return;
-    case 'submitpay': if (confirm('Ты действительно перевела предоплату?')) return act('payment-submit', { id }, 'Отправлено мастеру на проверку'); return;
+    case 'submitpay': {
+      const booking = S.mine.find(b => b.id === id && pendingPay(b));
+      if (booking && confirm(`Предоплата ${booking.prepay} ₽ за запись на ${dfull(booking.date, booking.time)} уже переведена? Отправить мастеру на проверку?`)) {
+        el.disabled = true;
+        await act('payment-submit', { id }, 'Отправлено мастеру на проверку');
+        el.disabled = false;
+      }
+      return;
+    }
     case 'paid': if (confirm('Проверила поступление предоплаты и подтверждаешь запись?')) return act('paid', { id }, 'Оплата проверена, запись подтверждена'); return;
     case 'cancelreview': if (confirm(el.dataset.v === '1' ? 'Окончательно подтвердить отмену и освободить время?' : 'Отклонить отмену и оставить запись активной?')) return act('cancel-review', { id, approve: el.dataset.v === '1' }, 'Решение сохранено'); return;
     case 'cancel': {
