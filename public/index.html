@@ -263,12 +263,18 @@ const today = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
 const editPanel = b => `<div class="edit"><label class="tl">Услуга (текст)</label><input type="text" class="ef-s" maxlength="200" value="${e(b.service)}"><label class="tl">Сумма, ₽</label><input type="number" class="ef-p" min="0" value="${b.price}"><label class="tl">Перенести на другое время</label><select class="ef-t"><option value="">Не переносить (${dfull(b.date, b.time)})</option>${[...S.slots].sort((a, c) => a.date + a.time < c.date + c.time ? -1 : 1).map(s => `<option value="${s.id}">${dfull(s.date, s.time)}</option>`).join('')}</select><div class="acts"><button class="btn sm" data-a="editsave" data-id="${b.id}">Сохранить</button><button class="btn ghost sm" data-a="editclose">Закрыть</button></div></div>`;
 function aReq() {
   const f = A.filter, now = S.now;
-  let list = S.bookings.filter(b => f === 'new' ? ['new', 'pending_payment', 'payment_submitted', 'cancel_requested'].includes(b.status) : f === 'ok' ? b.status === 'confirmed' && b.date + ' ' + b.time >= now : true);
-  list.sort((a, b) => f === 'all' ? (a.createdAt < b.createdAt ? 1 : -1) : (a.date + a.time < b.date + b.time ? -1 : 1));
-  const chips = [['new', 'Новые'], ['ok', 'Предстоящие'], ['all', 'Все']].map(([k, n]) => `<button class="chip ${f === k ? 'on' : ''}" data-a="filter" data-id="${k}">${n}${k === 'new' ? ' ' + S.bookings.filter(b => ['new', 'pending_payment', 'payment_submitted', 'cancel_requested'].includes(b.status)).length : ''}</button>`).join('');
+  const cancellations = S.bookings.filter(b => b.status === 'cancel_requested');
+  const incoming = S.bookings.filter(b => ['new','pending_payment','payment_submitted','cancel_requested'].includes(b.status));
+  const list = f === 'cancel' ? cancellations : f === 'new' ? incoming :
+    f === 'ok' ? S.bookings.filter(b => b.status === 'confirmed' && b.date + ' ' + b.time >= now) : [...S.bookings];
+  list.sort((a, b) => f === 'all' ? b.createdAt - a.createdAt :
+    Number(b.status === 'cancel_requested') - Number(a.status === 'cancel_requested') ||
+    (a.date + a.time).localeCompare(b.date + b.time));
+  const filters = [['new', 'Новые ' + incoming.length], ['cancel', 'На отмену ' + cancellations.length], ['ok', 'Предстоящие'], ['all', 'Все']];
+  const chips = filters.map(([k, n]) => `<button class="chip ${f === k ? 'on' : ''}" data-a="filter" data-id="${k}">${n}</button>`).join('');
   return `<div class="chips">${chips}</div>` + (list.length ? list.map(b => `<div class="bk"><span class="badge ${b.status}">${stLabel(b.status)}</span><p class="t">${dfull(b.date, b.time)}</p>
     <p><b>${e([b.firstName, b.lastName].filter(Boolean).join(' ') || b.userName)}</b>${b.username ? ` · <a href="https://t.me/${e(b.username)}">@${e(b.username)}</a>` : ''}</p>${b.phone ? `<p>📞 <a href="tel:${e(b.phone)}">${e(b.phone)}</a></p>` : ''}<p>${e(b.service)} · ${b.price} ₽</p>${b.comment ? `<p class="hint">«${e(b.comment)}»</p>` : ''}
-    ${b.prepay > 0 && ['pending_payment', 'payment_submitted', 'confirmed'].includes(b.status) ? `<p class="${b.paid ? 'paid' : 'hint'}">Предоплата ${b.prepay} ₽: ${b.paid ? 'получена' : b.paymentSubmitted ? 'клиент сообщил об оплате — проверь перевод' : 'ожидается'}</p>` : ''}
+    ${b.prepay > 0 && ['pending_payment', 'payment_submitted', 'confirmed', 'cancel_requested'].includes(b.status) ? `<p class="${b.paid ? 'paid' : 'hint'}">Предоплата ${b.prepay} ₽: ${b.paid ? 'получена' : b.paymentSubmitted ? 'клиент сообщил об оплате — проверь перевод' : 'ожидается'}</p>` : ''}
     ${['cancelled', 'rejected'].includes(b.status) && (b.paid || b.prepayRefund || b.paymentSubmitted) ? `<p class="hint">${b.prepayKept ? '💰 Предоплата осталась у тебя (отмена меньше чем за ' + S.cancelHours + ' ч)' : b.paid || b.prepayRefund ? '↩️ Предоплату нужно вернуть клиенту' : 'Клиент сообщил об оплате: проверь поступление и при необходимости верни деньги'}</p>` : ''}
     <div class="acts">${b.status === 'new' ? `<button class="btn ok sm" data-a="st" data-st="confirmed" data-id="${b.id}">Подтвердить</button>` : ''}
     ${b.status === 'payment_submitted' ? `<button class="btn ok sm" data-a="paid" data-id="${b.id}">Проверить оплату и подтвердить</button>` : ''}
@@ -452,7 +458,9 @@ document.addEventListener('click', async ev => {
       }
       return;
     }
-    case 'openadmin': A.open = true; A.fresh = true; ANIM = true; return render();
+    case 'openadmin':
+      if (S.bookings.some(b => b.status === 'cancel_requested')) { A.tab = 'req'; A.filter = 'cancel'; }
+      A.open = true; A.fresh = true; ANIM = true; return render();
     case 'closeadmin': A.open = false; return render();
     case 'atab': A.tab = id; ANIM = true; return render();
     case 'filter': A.filter = id; ANIM = true; return render();

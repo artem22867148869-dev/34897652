@@ -276,12 +276,12 @@ const routes = {
     return { ok: true };
   },
   'cancel-request'(u, b) {
-    if (u.id === OWNER_ID) throw err(403, 'Мастер отменяет запись напрямую из панели');
+    // В «Моих записях» мастер тоже выступает клиентом только для своих записей.
     const bk = db.bookings.find(x => x.id === b.id && x.userId === u.id);
     if (!bk || !ACTIVE.includes(bk.status) || bk.status === 'cancel_requested') throw err(409, 'Запись уже закрывается или обработана');
     if (bk.date + ' ' + bk.time < nsk()) throw err(410, 'Нельзя отправить запрос на отмену после времени записи');
     bk.statusBeforeCancel = bk.status; bk.status = 'cancel_requested'; save();
-    notify(OWNER_ID, `⚠️ <b>Запрос на отмену записи</b>\n${who(bk)}\n${fmt(bk.date, bk.time)} · ${esc(bk.service)}\nПодтверди или отклони отмену в панели.`);
+    notify(OWNER_ID, `⚠️ <b>Запрос на отмену записи</b>\n${who(bk)}\n${fmt(bk.date, bk.time)} · ${esc(bk.service)}\nОткрой панель → Заявки → На отмену. Подтверди отмену или оставь запись.`);
     return { ok: true };
   },
   'cancel-review'(u, b) {
