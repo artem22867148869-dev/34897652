@@ -216,7 +216,7 @@ function aReq() {
     <p>${b.username ? `<a href="https://t.me/${e(b.username)}">${e(b.userName)}</a>` : e(b.userName)} · ${e(b.service)} · ${b.price} ₽</p>${b.comment ? `<p class="hint">«${e(b.comment)}»</p>` : ''}
     ${b.prepay > 0 && ['new', 'confirmed'].includes(b.status) ? `<p class="${b.paid ? 'paid' : 'hint'}">Предоплата ${b.prepay} ₽: ${b.paid ? 'получена' : 'не получена'}</p>` : ''}
     ${b.paid && ['cancelled', 'rejected'].includes(b.status) ? `<p class="hint">${b.prepayKept ? '💰 Предоплата осталась у тебя (отмена меньше чем за ' + S.cancelHours + ' ч)' : '↩️ Верни предоплату клиенту'}</p>` : ''}
-    <div class="acts">${b.status === 'new' ? `<button class="btn ok sm" data-a="st" data-st="confirmed" data-id="${b.id}">Подтвердить</button><button class="btn bad sm" data-a="st" data-st="rejected" data-id="${b.id}">Отклонить</button>` : ''}
+    <div class="acts">${b.status === 'new' ? `<button class="btn ok sm" data-a="st" data-id="${b.id}">Подтвердить</button>` : ''}
     ${b.status === 'confirmed' && b.prepay > 0 ? (b.paid ? `<button class="btn ghost sm" data-a="paid" data-v="0" data-id="${b.id}">Снять отметку об оплате</button>` : `<button class="btn ok sm" data-a="paid" data-v="1" data-id="${b.id}">Предоплата получена</button>`) : ''}
     ${b.status === 'confirmed' ? `<button class="btn bad sm" data-a="cancel" data-id="${b.id}">Отменить</button>` : ''}</div></div>`).join('') : '<p class="empty">Здесь пусто.</p>');
 }
@@ -335,7 +335,7 @@ document.addEventListener('click', async ev => {
     case 'closeadmin': A.open = false; return render();
     case 'atab': A.tab = id; ANIM = true; return render();
     case 'filter': A.filter = id; ANIM = true; return render();
-    case 'st': return act('status', { id, status: el.dataset.st }, el.dataset.st === 'confirmed' ? 'Подтверждено' : 'Отклонено');
+    case 'st': return act('status', { id, status: 'confirmed' }, 'Подтверждено');
     case 'tt': A.times.has(id) ? A.times.delete(id) : A.times.add(id); return render();
     case 'addtime': { const v = $('#ct').value; if (v) { A.times.add(v); render(); } return; }
     case 'addslots': if (!A.date || !A.times.size) return toast('Выбери дату и время'); { const n = [...A.times]; if (await act('slots/add', { date: A.date, times: n }, 'Окошки добавлены')) A.times = new Set(); } return;

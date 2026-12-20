@@ -104,9 +104,10 @@ select{width:100%;background:var(--paper);border:1.5px solid transparent;border-
 @keyframes fade{from{opacity:0}}@keyframes zoom{from{transform:scale(.9);opacity:0}}
 @keyframes drift{to{transform:translate(-70px,130px) scale(1.18)}}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
-[data-pay-booking]{scroll-margin-bottom:110px}
-.pay-bar{position:fixed;z-index:6;bottom:0;left:0;right:0;padding:9px 16px calc(12px + env(safe-area-inset-bottom));background:var(--paper);box-shadow:0 -4px 20px #19171c24;text-align:center;font-size:14px;font-weight:600;max-height:75vh;overflow:auto}
-.pay-bar button,.pay-bar summary{display:block;width:100%;margin-top:6px;padding:13px;border-radius:14px;background:#10754d;color:white;font-size:18px;font-weight:800;cursor:pointer}
+body.has-payment{padding-bottom:var(--pay-space)}
+[data-pay-booking]{scroll-margin-bottom:var(--pay-space,130px)}
+.pay-bar{position:fixed;z-index:6;bottom:var(--pay-offset,0px);left:0;right:0;padding:10px 12px calc(20px + max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px),var(--tg-content-safe-area-inset-bottom,0px)));background:var(--paper);box-shadow:0 -4px 20px #19171c24;text-align:center;font-size:14px;font-weight:600;max-height:75vh;max-height:75dvh;overflow:auto;overscroll-behavior:contain}
+.pay-bar button,.pay-bar summary{display:block;width:100%;margin-top:6px;min-height:60px;padding:16px;border-radius:16px;background:#10754d;color:white;font-size:20px;font-weight:800;cursor:pointer}
 .pay-bar summary::-webkit-details-marker{display:none}
 .pay-bar details[open] summary{background:var(--ink);font-size:0}
 .pay-bar details[open] summary::after{content:"Закрыть список";font-size:15px}
@@ -222,6 +223,30 @@ function showPayment() {
   if (newest) [...document.querySelectorAll('[data-pay-booking]')]
     .find(x => x.dataset.payBooking === newest.id)?.scrollIntoView({ block: 'center' });
 }
+// В Telegram видимая часть окна может быть меньше области, к которой привязан position:fixed.
+function alignPaymentBar() {
+  const bar = document.querySelector('.pay-bar');
+  document.body.classList.toggle('has-payment', !!bar);
+  if (!bar) {
+    document.body.style.removeProperty('--pay-space');
+    return;
+  }
+  const viewport = window.visualViewport;
+  const height = document.documentElement.clientHeight;
+  const visibleBottom = viewport ? viewport.offsetTop + viewport.height : height;
+  const offset = Math.max(0, Math.ceil(height - Math.min(visibleBottom, tg?.viewportHeight || height)));
+  bar.style.setProperty('--pay-offset', offset + 'px');
+  document.body.style.setProperty('--pay-space', (bar.offsetHeight + offset + 12) + 'px');
+}
+window.visualViewport?.addEventListener('resize', alignPaymentBar);
+window.visualViewport?.addEventListener('scroll', alignPaymentBar);
+window.addEventListener('resize', alignPaymentBar);
+tg?.onEvent?.('viewportChanged', alignPaymentBar);
+tg?.onEvent?.('safeAreaChanged', alignPaymentBar);
+tg?.onEvent?.('contentSafeAreaChanged', alignPaymentBar);
+document.addEventListener('toggle', ev => {
+  if (ev.target.matches('.pay-bar details')) alignPaymentBar();
+}, true);
 function paymentBar() {
   const pending = S.mine.filter(pendingPay);
   if (!pending.length) return '';
@@ -276,9 +301,8 @@ function aReq() {
     <p><b>${e([b.firstName, b.lastName].filter(Boolean).join(' ') || b.userName)}</b>${b.username ? ` · <a href="https://t.me/${e(b.username)}">@${e(b.username)}</a>` : ''}</p>${b.phone ? `<p>📞 <a href="tel:${e(b.phone)}">${e(b.phone)}</a></p>` : ''}<p>${e(b.service)} · ${b.price} ₽</p>${b.comment ? `<p class="hint">«${e(b.comment)}»</p>` : ''}
     ${b.prepay > 0 && ['pending_payment', 'payment_submitted', 'confirmed', 'cancel_requested'].includes(b.status) ? `<p class="${b.paid ? 'paid' : 'hint'}">Предоплата ${b.prepay} ₽: ${b.paid ? 'получена' : b.paymentSubmitted ? 'клиент сообщил об оплате — проверь перевод' : 'ожидается'}</p>` : ''}
     ${['cancelled', 'rejected'].includes(b.status) && (b.paid || b.prepayRefund || b.paymentSubmitted) ? `<p class="hint">${b.prepayKept ? '💰 Предоплата осталась у тебя (отмена меньше чем за ' + S.cancelHours + ' ч)' : b.paid || b.prepayRefund ? '↩️ Предоплату нужно вернуть клиенту' : 'Клиент сообщил об оплате: проверь поступление и при необходимости верни деньги'}</p>` : ''}
-    <div class="acts">${b.status === 'new' ? `<button class="btn ok sm" data-a="st" data-st="confirmed" data-id="${b.id}">Подтвердить</button>` : ''}
-    ${b.status === 'payment_submitted' ? `<button class="btn ok sm" data-a="paid" data-id="${b.id}">Проверить оплату и подтвердить</button>` : ''}
-    ${['new', 'pending_payment', 'payment_submitted'].includes(b.status) ? `<button class="btn bad sm" data-a="st" data-st="rejected" data-id="${b.id}">Отклонить</button>` : ''}
+    <div class="acts">${b.status === 'new' ? `<button class="btn ok sm" data-a="st" data-id="${b.id}">Подтвердить</button>` : ''}
+    ${['pending_payment', 'payment_submitted'].includes(b.status) && b.prepay > 0 && !b.paid ? `<button class="btn ok sm" data-a="paid" data-id="${e(b.id)}">${b.status === 'pending_payment' ? 'Предоплата получена — подтвердить запись' : 'Проверить оплату и подтвердить'}</button>` : ''}
     ${b.status === 'cancel_requested' ? `<button class="btn ok sm" data-a="cancelreview" data-v="1" data-id="${b.id}">Подтвердить отмену</button><button class="btn ghost sm" data-a="cancelreview" data-v="0" data-id="${b.id}">Оставить запись</button>` : ''}
     ${['new', 'pending_payment', 'payment_submitted', 'confirmed'].includes(b.status) ? `<button class="btn bad sm" data-a="cancel" data-id="${b.id}">Отменить</button>` : ''}${['new', 'pending_payment', 'payment_submitted', 'confirmed'].includes(b.status) ? `<button class="btn ghost sm" data-a="editopen" data-id="${b.id}">Изменить</button>` : ''}</div>${A.edit === b.id ? editPanel(b) : ''}</div>`).join('') : '<p class="empty">Здесь пусто.</p>');
 }
@@ -310,7 +334,7 @@ function aSettings() {
   <h3>Предоплата, ₽ (0 — выключена)</h3><input type="number" id="spre" min="0" max="100000" value="${S.prepay}">
   <h3>За сколько часов до записи можно отменить без потери предоплаты</h3><input type="number" id="sch" min="1" max="168" value="${S.cancelHours}">
   <h3>Реквизиты для предоплаты</h3><textarea id="spay" maxlength="300" style="min-height:80px" placeholder="Например: карта 0000 0000 0000 0000, Анна К.">${e(S.payInfo || '')}</textarea>
-  <p class="hint">Реквизиты видит клиент с заявкой на предоплату. После перевода он нажимает «Я оплатил», а ты проверяешь оплату и подтверждаешь запись.</p>
+  <p class="hint">Реквизиты видит клиент с заявкой на предоплату. Если клиент забыл нажать «Я оплатил», проверь перевод и подтверди запись вручную.</p>
   <button class="btn" style="margin-top:14px;width:100%;padding:14px" data-a="savesettings">Сохранить</button>
   <p class="hint">Время везде новосибирское (UTC+7). Имя самого бота в Telegram меняется в @BotFather командой /setname.</p>`;
 }
@@ -354,6 +378,7 @@ function render() {
   <section class="address-card" aria-label="Адрес"><div class="address-kicker">ГДЕ МЫ НАХОДИМСЯ</div><div class="address-title">${e(publicAddress)}</div><p class="address-city">Новосибирск</p>${routeButton(publicAddress)}</section>
   <div class="tabs">${[['book', tt('tabBook')], ['price', tt('tabPrice')], ['rules', tt('tabRules')], ['photos', tt('tabPhotos')], ['reviews', 'Отзывы'], ['mine', tt('tabMine') + (S.mine.some(pendingPay) ? ' !' : S.mine.some(b => ['new', 'pending_payment', 'payment_submitted', 'confirmed', 'cancel_requested'].includes(b.status)) ? ' •' : '')]].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}${k === 'mine' && S.mine.some(pendingPay) ? ' pay-tab' : ''}" data-a="tab" data-id="${k}">${e(n)}</button>`).join('')}</div>
   <main>${body}</main>${tab === 'mine' && !A.open ? paymentBar() : ''}${A.open && S.owner ? vAdmin() : ''}`;
+  alignPaymentBar();
   window.scrollTo(0, keep); const na = document.querySelector('.admin'); if (na) na.scrollTop = akeep;
   document.querySelectorAll('.tabs').forEach((x, i) => { x.scrollLeft = sl[i] || 0; });
   document.title = S.brand; FIRST = false; A.fresh = false; reveal();
@@ -445,7 +470,17 @@ document.addEventListener('click', async ev => {
       }
       return;
     }
-    case 'paid': if (confirm('Проверила поступление предоплаты и подтверждаешь запись?')) return act('paid', { id }, 'Оплата проверена, запись подтверждена'); return;
+    case 'paid': {
+      const booking = S.bookings.find(b => b.id === id);
+      if (!booking) return;
+      const name = [booking.firstName, booking.lastName].filter(Boolean).join(' ') || booking.userName;
+      if (confirm(`${name} · ${dfull(booking.date, booking.time)}\nПредоплата ${booking.prepay} ₽ поступила на счёт? Подтвердить запись и уведомить клиента?`)) {
+        el.disabled = true;
+        await act('paid', { id }, 'Предоплата получена, запись подтверждена');
+        el.disabled = false;
+      }
+      return;
+    }
     case 'cancelreview': if (confirm(el.dataset.v === '1' ? 'Окончательно подтвердить отмену и освободить время?' : 'Отклонить отмену и оставить запись активной?')) return act('cancel-review', { id, approve: el.dataset.v === '1' }, 'Решение сохранено'); return;
     case 'cancel': {
       const b = [...S.mine, ...(S.bookings || [])].find(x => x.id === id);
@@ -464,7 +499,7 @@ document.addEventListener('click', async ev => {
     case 'closeadmin': A.open = false; return render();
     case 'atab': A.tab = id; ANIM = true; return render();
     case 'filter': A.filter = id; ANIM = true; return render();
-    case 'st': return act('status', { id, status: el.dataset.st }, el.dataset.st === 'confirmed' ? 'Подтверждено' : 'Отклонено');
+    case 'st': return act('status', { id, status: 'confirmed' }, 'Подтверждено');
     case 'tt': A.times.has(id) ? A.times.delete(id) : A.times.add(id); return render();
     case 'addtime': { const v = $('#ct').value; if (v) { A.times.add(v); render(); } return; }
     case 'addslots': {

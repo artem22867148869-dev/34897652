@@ -321,7 +321,7 @@ const routes = {
   status(u, b) {
     const bk = db.bookings.find(x => x.id === b.id);
     if (!bk || !['confirmed', 'rejected'].includes(b.status)) throw err(400, 'Неверный запрос');
-    if (b.status === 'confirmed' && bk.prepay > 0) throw err(409, 'Сначала клиент должен сообщить об оплате, а ты — проверить перевод');
+    if (b.status === 'confirmed' && bk.prepay > 0) throw err(409, 'Проверь поступление предоплаты и подтверди её в карточке записи');
     if (!['new', 'pending_payment', 'payment_submitted'].includes(bk.status) && !(bk.status === 'confirmed' && b.status === 'rejected')) throw err(409, 'Заявка уже обработана');
     bk.status = b.status; if (b.status === 'rejected' && (bk.paid || bk.paymentSubmitted)) bk.prepayRefund = true; save();
     const v = { when: fmt(bk.date, bk.time), service: bk.service, price: bk.price, sum: bk.prepay, hours: db.cancelHours };
@@ -333,7 +333,7 @@ const routes = {
   },
   paid(u, b) {
     const bk = db.bookings.find(x => x.id === b.id);
-    if (!bk || bk.status !== 'payment_submitted' || !bk.paymentSubmitted || !bk.prepay) throw err(409, 'Клиент ещё не сообщил об оплате');
+    if (!bk || !['pending_payment', 'payment_submitted'].includes(bk.status) || bk.paid || !(bk.prepay > 0)) throw err(409, 'Запись уже обработана или не требует предоплаты');
     bk.paid = true; bk.status = 'confirmed'; save();
     const when = fmt(bk.date, bk.time);
     notify(bk.userId, '✅ Предоплата получена, запись подтверждена!\n' + tx('botConfirmed', { when, service: bk.service, price: bk.price }) + '\n' + tx('botPaid', { sum: bk.prepay, when }));
